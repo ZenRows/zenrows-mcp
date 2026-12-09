@@ -48,6 +48,7 @@ export interface ScrapeParams {
   screenshot?: boolean | null;
   screenshot_fullpage?: boolean | null;
   screenshot_selector?: string | null;
+  include?: "credits" | null;
 }
 
 /**
@@ -81,12 +82,40 @@ export function buildScrapeParams(apiKey: string, params: ScrapeParams): URLSear
   if (isScreenshot) searchParams.set("screenshot", "true");
   if (params.screenshot_fullpage) searchParams.set("screenshot_fullpage", "true");
   if (params.screenshot_selector) searchParams.set("screenshot_selector", params.screenshot_selector);
+  if (params.include) searchParams.set("include", params.include);
 
   const effectiveType = params.response_type ?? DEFAULT_RESPONSE_TYPE;
   if (!params.autoparse && !params.css_extractor && !params.outputs && !isScreenshot && effectiveType !== "html") {
     searchParams.set("response_type", effectiveType);
   }
   return searchParams;
+}
+
+/**
+ * With include=credits a screenshot arrives as {"content": <base64>, "encoding": "base64", "credits": n}.
+ * Returns it as the image plus a credits line, so the agent still sees the picture; null for any
+ * other body, which the caller returns as text.
+ */
+export function creditsImage(buffer: ArrayBuffer) {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(buffer));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  const { content, encoding, credits } = payload as Record<string, unknown>;
+  if (encoding !== "base64" || typeof content !== "string" || typeof credits !== "number") return null;
+  const bytes = Buffer.from(content, "base64");
+  const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+  if (!isPng && !isJpeg) return null;
+  return {
+    content: [
+      { type: "image" as const, data: content, mimeType: isPng ? ("image/png" as const) : ("image/jpeg" as const) },
+      { type: "text" as const, text: JSON.stringify({ credits, encoding }) },
+    ],
+  };
 }
 
 export interface ServerOptions {
@@ -292,6 +321,15 @@ Examples:
             "Capture a screenshot of a specific element using a CSS selector. " +
               'Example: ".product-card". Returns an image instead of text content.'
           ),
+
+        include: z
+          .enum(["credits"])
+          .nullish()
+          .describe(
+            'Set to "credits" to get the credits billed for this call. The result is then one JSON object, ' +
+              '{"content": <the page as a string>, "encoding": "utf8", "credits": <n>}; content stays a string ' +
+              "even when the page is JSON. With a screenshot, the result is the image plus a credits line."
+          ),
       },
     },
     async (params, extra) => {
@@ -336,6 +374,11 @@ Examples:
 
       const contentType = response.headers.get("content-type") ?? "";
       const buffer = await response.arrayBuffer();
+      if (params.include === "credits") {
+        const wrapped = creditsImage(buffer);
+        if (wrapped) return wrapped;
+        return { content: [{ type: "text" as const, text: new TextDecoder().decode(buffer) }] };
+      }
       const bytes = new Uint8Array(buffer);
       const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
       const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
