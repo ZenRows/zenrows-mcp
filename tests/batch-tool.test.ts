@@ -13,6 +13,7 @@ import {
   taskSchema,
   toTaskParams,
 } from "../src/tools/batch.ts";
+import { createServer } from "../src/server.ts";
 
 type Task = { zenrows_params?: Record<string, string> };
 
@@ -833,4 +834,27 @@ test("batch tools read the API key when they run, so a key the server gets later
       assert.equal(seen[0]!.headers.get("x-api-key"), "late-key");
     }
   );
+});
+
+test("batch_create tells the caller which metadata rule a task broke, and takes params of every allowed type", async () => {
+  const server = createServer("k", undefined, { hosted: true });
+  const client = new Client({ name: "batch-validation-test", version: "0.0.0" });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  const errorFor = async (metadata: Record<string, unknown>) => {
+    const reply = await client.callTool({
+      name: "batch_create",
+      arguments: { tasks: [{ url: "https://a.com", metadata }] },
+    });
+    assert.equal(reply.isError, true);
+    return (reply.content as { text: string }[])[0]!.text;
+  };
+  try {
+    assert.match(await errorFor({ "b c": "1" }), /metadata keys may hold only letters, digits/);
+    assert.match(await errorFor({ a: 1 }), /metadata values must be strings/);
+  } finally {
+    await client.close();
+  }
+  const zenrows_params = { js_render: true, wait: 5, response_type: "markdown" };
+  assert.deepEqual(taskSchema.parse({ url: "https://a.com", zenrows_params }).zenrows_params, zenrows_params);
 });
