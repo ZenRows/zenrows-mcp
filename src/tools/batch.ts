@@ -242,7 +242,7 @@ const TASK_FIELDS: ReadonlySet<string> = new Set([
 
 const ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 
-const paramsSchema = z.record(z.union([z.string(), z.number(), z.boolean()]));
+const paramsSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
 
 // passthrough, not the default strip: a flat scrape param on a task (`{url, extract: "auto"}`)
 // must reach toTaskParams, which folds it into zenrows_params or rejects it by name.
@@ -260,7 +260,9 @@ export const taskSchema = z
     metadata: z
       .record(
         z.string().min(1).max(64).regex(ID_PATTERN, "metadata keys may hold only letters, digits, '.', '_' and '-'"),
-        z.string({ invalid_type_error: "metadata values must be strings" }).max(1024)
+        z.string({ error: "metadata values must be strings" }).max(1024),
+        // zod reports a bad key as "Invalid key in record"; say which key rule it broke instead.
+        { error: (issue) => (issue.code === "invalid_key" ? issue.issues?.[0]?.message : undefined) }
       )
       .refine((m) => Object.keys(m).length <= 20, "metadata holds at most 20 entries")
       .nullish()
