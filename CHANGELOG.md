@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.2](https://github.com/ZenRows/zenrows-mcp/compare/v2.20.1...v2.20.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** move to zod 4, since zod 3 can run out of memory on oversized input ([#126](https://github.com/ZenRows/zenrows-mcp/issues/126)) ([8e5c6bc](https://github.com/ZenRows/zenrows-mcp/commit/8e5c6bc6d26ec96741adb75aff8e9d6f5a09fb37))
+
 ## [2.20.1](https://github.com/ZenRows/zenrows-mcp/compare/v2.20.0...v2.20.1) (2026-12-22)
 
 
