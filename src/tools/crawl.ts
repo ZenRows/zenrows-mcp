@@ -303,7 +303,7 @@ completed with stop_reason max_items / max_pages means a limit ended it; stopped
     "crawl_results",
     {
       annotations: { title: "Crawl Results", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-      description: `List the URLs a crawl kept, in the order it kept them, with next_cursor to continue. With output_format, each URL also has content_status and, once stored, content_url, which is what crawl_content takes as content. While the crawl runs, the list is partial. A stopped crawl can still add URLs for up to 10 minutes. next_cursor is null once the crawl has ended and every URL was read.`,
+      description: `List the URLs a crawl kept, in the order it kept them, with next_cursor to continue. With output_format, each URL also has content_status (pending, fetched, failed) and, once fetched, content_url, which is what crawl_content takes as content. While the crawl runs, the list is partial. A stopped crawl can still add URLs for up to 10 minutes. next_cursor is null once the crawl has ended and every URL was read.`,
       inputSchema: {
         crawl_id: crawlIdSchema,
         cursor: z.string().nullish().describe("next_cursor from a previous crawl_results call, to continue from there"),
@@ -431,7 +431,7 @@ Idempotent: a crawl that already ended answers with its final status. A 429, 502
     "crawl_wait",
     {
       annotations: { title: "Wait for Crawl", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-      description: `Wait for a crawl to end (completed, stopped or failed), up to timeout seconds. Returns its status, its counts and its first ${WAIT_URLS} URLs. A crawl that ends completed with no results and no error finished; it is not a failure. If the timeout passes first, the crawl comes back with status running and keeps going. A call that carries a progressToken gets a progress notification after each poll, with the status and counts.`,
+      description: `Wait for a crawl to end (completed, stopped or failed), up to timeout seconds. Returns its status, its counts and its first ${WAIT_URLS} URLs (first_urls), a sample: crawl_results lists every URL. A crawl that ends completed with no results and no error finished; it is not a failure. If the timeout passes first, the crawl comes back with status running and keeps going. A call that carries a progressToken gets a progress notification after each poll, with the status and counts.`,
       inputSchema: {
         crawl_id: crawlIdSchema,
         timeout: z

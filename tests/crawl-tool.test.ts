@@ -115,6 +115,8 @@ test("crawl's descriptions say 0 results with no error is a completed crawl, and
   assert.match(configs.crawl_get.description, /completed with no results and no error/);
   assert.match(configs.crawl_get.description, /check them against the URLs the start page links to/);
   assert.match(configs.crawl_wait.description, /completed with no results and no error finished; it is not a failure/);
+  assert.match(configs.crawl_wait.description, /first_urls\), a sample: crawl_results lists every URL/);
+  assert.match(configs.crawl_results.description, /content_status \(pending, fetched, failed\)/);
   for (const text of [
     c.description,
     configs.crawl_get.description,
