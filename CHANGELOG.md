@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.1](https://github.com/ZenRows/zenrows-mcp/compare/v2.20.0...v2.20.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **tools:** tool descriptions must describe, not direct the model ([#116](https://github.com/ZenRows/zenrows-mcp/issues/116)) ([383eebe](https://github.com/ZenRows/zenrows-mcp/commit/383eebef3b1e764c3c06e46919762ca3edf87f0e))
+
 ## [2.20.0](https://github.com/ZenRows/zenrows-mcp/compare/v2.19.1...v2.20.0) (2026-12-16)
 
 
