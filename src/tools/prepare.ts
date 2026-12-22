@@ -207,7 +207,21 @@ export function prepareError(status: number, body: string, domain: string): Prep
       detail,
     };
   }
-  if (code === "out_of_allowance" || status === 429) {
+  if (code === "domain_rejection_limit") {
+    return {
+      code: "domain_rejection_limit",
+      message: `Preparations of ${domain} were rejected as many times this month as the limit allows. Do not retry this domain this month; other domains can still be prepared. Use extract with mode=css on this domain meanwhile. This submission used no allowance slot.`,
+      status,
+      detail,
+      ...(p.domain !== undefined ? { domain: p.domain } : {}),
+      ...(p.rejected !== undefined ? { rejected: p.rejected } : {}),
+      ...(p.limit !== undefined ? { limit: p.limit } : {}),
+      ...(p.month !== undefined ? { month: p.month } : {}),
+    };
+  }
+  // Only an explicit out_of_allowance is the allowance: a 429 without a code, or with a code this version
+  // does not know, falls through to the generic error and keeps the server's detail.
+  if (code === "out_of_allowance") {
     return {
       code: "out_of_allowance",
       message:
@@ -376,7 +390,12 @@ Side effect: each new domain uses one slot of the account's monthly allowance
 status; a domain already prepared returns "ready" at once with already_prepared: true and
 uses no slot.
 
-It does not change a REQS007 page_not_recognised answer: that domain is already prepared.`,
+It does not change a REQS007 page_not_recognised answer: that domain is already prepared.
+
+Error out_of_allowance means the account's monthly allowance is used up; it renews next month.
+Error domain_rejection_limit means this domain's preparations were rejected too many times
+this month: new attempts for it reopen next month, other domains can still be prepared, and
+extract's mode "css" works on it meanwhile.`,
       inputSchema: {
         domain: z
           .string()
@@ -418,7 +437,7 @@ It does not change a REQS007 page_not_recognised answer: that domain is already 
 
 Returns status (preparing, ready or failed), state (the current step), roles (one per page
 kind), a failure code and detail when it failed, the allowance (used, limit, remaining) and
-"next", a short note on what the current status means. Preparation takes a few minutes;
+"next", the next step for the current status. Preparation takes a few minutes;
 extract's mode "auto" serves the domain once status is "ready". Costs no credits.`,
       inputSchema: {
         domain: z.string().min(1).describe("The domain passed to prepare_domain, e.g. example.com"),

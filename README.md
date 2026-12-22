@@ -12,7 +12,7 @@ The Zenrows MCP (Model Context Protocol) server is the standard way AI systems u
 [![npm version](https://img.shields.io/npm/v/@zenrows/mcp)](https://www.npmjs.com/package/@zenrows/mcp)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/ZenRows/zenrows-mcp/blob/main/LICENSE)
 
-📚 **Full documentation:** [docs.zenrows.com/mcp/overview](https://docs.zenrows.com/mcp/overview)
+📚 **Full documentation:** [docs.zenrows.com/mcp/overview](https://docs.zenrows.com/mcp/overview?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp)
 
 ---
 
@@ -83,7 +83,7 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-For the full walkthrough with framework-specific examples, see the [Remote MCP server docs](https://docs.zenrows.com/mcp/overview#remote-mcp-server).
+For the full walkthrough with framework-specific examples, see the [Remote MCP server docs](https://docs.zenrows.com/mcp/overview?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp#remote-mcp-server).
 
 ### Local MCP server
 
@@ -134,7 +134,7 @@ Use the local stdio configuration when your MCP client runs the server as a loca
 
 **Optional:** `ZENROWS_FETCH_RETRIES` lets `scrape` and `extract` retry, up to that many times, a call the API did not serve. The default `0` sends each call once. They retry a 429, 502, 503 or 504, and a connection that failed before the request was sent (refused, name resolution, unreachable network or host, connect timeout); every other status or error is returned at once, because the API may have received the request. Each wait is the `Retry-After` in whole seconds (clamped to 250 ms - 30 s), or else random between 250 ms and 1 s, 2 s, 4 s, ... up to 30 s. A retry starts only if its wait ends within 50 s of the first request, because MCP clients cancel a tool call at about 60 s; a retry that starts near 50 s can still run past that timeout. Each retry writes one line to stderr. The value is read once at start, and anything other than a whole number of 0 or more stops the server. The hosted server retries only if its operator sets it.
 
-The exact location of this config varies by client. See the [per-client setup guides](https://docs.zenrows.com/mcp/overview#per-client-setup-guides) for the file path for your client.
+The exact location of this config varies by client. See the [per-client setup guides](https://docs.zenrows.com/mcp/overview?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp#per-client-setup-guides) for the file path for your client.
 
 ---
 
@@ -144,9 +144,9 @@ The Zenrows MCP exposes these tool families:
 
 | Tool | Purpose |
 |------|---------|
-| **`scrape`** | Full-page content → Markdown, plain text, HTML, PDF, or screenshot (plus helper outputs). |
+| **`scrape`** | Full-page content → Markdown, plain text, HTML, PDF, or screenshot (plus helper outputs). With `include: "credits"`, also the credits billed for the call. |
 | **`extract`** | Structured JSON (`extract=auto` or `css_extractor`; `autoparse` is deprecated) + optional stealth flags. `extract=auto` is currently free (billing may apply later) and works on any prepared domain, with any API key. Returns `parsed` fields only; set `include_html: true` to also get the page HTML. Error `REQS007` says why in `reason`: `domain_not_prepared` → call `prepare_domain` (the error carries its arguments; one URL works; we recommend 3 or more of the same page type, so add them to `example_urls`, up to 5); `page_not_recognised` → the domain is prepared, but this page is not one Extract extracts (a page with nothing to extract, such as a home page): try a product, article or listing page instead, retry it once in a few minutes if it should work, otherwise use `css_extractor`, and do not prepare again; `domain_not_enabled` → preparing does not help, use `css_extractor`. The error never offers autoparse, and the tool never falls back to it: `fallback_autoparse` is deprecated and has no effect (when it is `true`, the result carries a `note` saying it was ignored). |
-| **`prepare_domain` / `prepared_domain_status`** | Prepare a domain for `extract` (mode=auto) after a `REQS007` with reason `domain_not_prepared`. `prepare_domain` takes the domain and 1 to 5 example URLs. One works; we recommend 3 or more of the same page type (e.g. 3 product pages: `https://www.example.com/products/a`, `/products/b` and `/products/c`), because Extract compares pages of one type to check the fields it found and fill in fields one page is missing. Several page types can share the 5 (e.g. 3 product pages + 2 search-result pages). It returns at once with `status: "preparing"` (it never waits), and costs no credits. Preparation takes a few minutes: poll `prepared_domain_status` about every 30 seconds (status, current step, failure code, the account's monthly allowance `used` / `limit` / `remaining`, and `next`, the step to take now) until `status` is `ready`, then call `extract` again. Each new domain uses one allowance slot; a domain that is already prepared answers `ready` at once with `already_prepared: true` and uses none. The domain is the host: `shop.example.com` and `example.com` are prepared separately, and a leading `www.` is dropped. |
+| **`prepare_domain` / `prepared_domain_status`** | Prepare a domain for `extract` (mode=auto) after a `REQS007` with reason `domain_not_prepared`. `prepare_domain` takes the domain and 1 to 5 example URLs. One works; we recommend 3 or more of the same page type (e.g. 3 product pages: `https://www.example.com/products/a`, `/products/b` and `/products/c`), because Extract compares pages of one type to check the fields it found and fill in fields one page is missing. Several page types can share the 5 (e.g. 3 product pages + 2 search-result pages). It returns at once with `status: "preparing"` (it never waits), and costs no credits. Preparation takes a few minutes: poll `prepared_domain_status` about every 30 seconds (status, current step, failure code, the account's monthly allowance `used` / `limit` / `remaining`, and `next`, the step to take now) until `status` is `ready`, then call `extract` again. Each new domain uses one allowance slot; a domain that is already prepared answers `ready` at once with `already_prepared: true` and uses none. If this account's preparations of a domain were rejected as many times this month as the limit allows, `prepare_domain` answers `domain_rejection_limit` (with `rejected`, `limit` and `month`): do not retry that domain until next month; other domains can still be prepared, and `extract` with `mode=css` works on it meanwhile. The domain is the host: `shop.example.com` and `example.com` are prepared separately, and a leading `www.` is dropped. |
 | **`batch_create` / `batch_status` / `batch_wait` / `batch_results` / `batch_content` / `batch_list` / `batch_cancel` / `batch_pause` / `batch_resume` / `batch_rerun` / `batch_delete`** | Cloud Batch API fan-out (`async.api.zenrows.com`). Same credits as Fetch. Not `browser_batch`. See [Batch tools](#batch-tools) below. |
 | **`crawl_create` / `crawl_get` / `crawl_results` / `crawl_content` / `crawl_download` / `crawl_list` / `crawl_stop` / `crawl_wait`** | Crawl API (`api.zenrows.com/v1/crawls`). New. Crawl is still evolving: new features are coming, limits may be tuned, and the changelog announces each change. Give one start URL, get back the URLs behind it on the same registrable domain (subdomains count), optionally with each page's HTML (`output_format: "html"`). `crawl_create` returns at once; call `crawl_wait` (counts and the first 20 URLs), then `crawl_download` to save every result to a local JSON-lines file (default `~/.zenrows/crawls/<crawl_id>.jsonl`; a `path` must stay inside `~/.zenrows/crawls`; an existing file is kept unless `overwrite: true`; the hosted server writes no file and returns the download URL and a `curl` command instead), or `crawl_results` to page through them. Leave `depth` out of `crawl_create` for no depth limit: the crawl follows links until `max_pages` or `max_items` (default 100 each) stops it, and each page fetched is billed as one scrape. Set `idempotency_key` on `crawl_create` to make a retry safe. `crawl_content` takes `crawl_id` and `content_id` (a content id or a result's `content_url`). Reads retry on 429, 502, 503, 504 and network errors (up to 3 times, honoring `Retry-After` up to 30 seconds); `crawl_create` retries only with an `idempotency_key`, and never on 429; `crawl_stop` retries on 429, 502, 503 and 504 (repeating a stop is safe; a 503 `crawl_busy` means the stop was not saved yet), up to 3 times and 50 seconds at most in all, and returns `CRAWL_BUSY` if a `crawl_busy` persists. May return `CRAWL_NOT_ENABLED` (Crawl is not enabled for this account). |
 | **`browser_*`** | 30+ tools for full browser automation (navigation, clicks, forms, JS, cookies, tabs, sessions). |
@@ -188,11 +188,11 @@ Errors carry `code`, `message`, `detail`, `server_code` (the Batch API's own cod
 
 Reads retry on 429, 500, 502, 503, 504 and network errors, up to 3 times, honoring `Retry-After` up to 30 seconds. `batch_create` and `batch_rerun` retry on 500, 502, 503, 504, network errors and a 429 with `Retry-After`, always with the same `Idempotency-Key`; never on the job-limit 429. On `BATCH_IDEMPOTENCY_CONFLICT` for the same request, keep the key, check `batch_list` and retry later: a new key can create a second, billed job.
 
-Schedules, webhooks, results exports, CSV inputs, open jobs (adding tasks over time), runs and task history are available through the [Batch API](https://docs.zenrows.com/batch/introduction) and the Zenrows SDKs only.
+Schedules, webhooks, results exports, CSV inputs, open jobs (adding tasks over time), runs and task history are available through the [Batch API](https://docs.zenrows.com/batch/introduction?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp) and the Zenrows SDKs only.
 
 The AI selects the right tool from your prompt. You don't call tools directly in code.
 
-See the [full tool reference](https://docs.zenrows.com/mcp/overview#tools) for every tool, parameter, and return value.
+See the [full tool reference](https://docs.zenrows.com/mcp/overview?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp#tools) for every tool, parameter, and return value.
 
 ---
 
@@ -266,11 +266,11 @@ Pull requests and issues are welcome.
 
 ## Resources
 
-- [Full Zenrows MCP documentation](https://docs.zenrows.com/mcp/overview)
-- [Zenrows Fetch](https://docs.zenrows.com/fetch/api-reference)
-- [Zenrows Browser Sessions](https://docs.zenrows.com/browser-sessions/introduction)
+- [Full Zenrows MCP documentation](https://docs.zenrows.com/mcp/overview?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp)
+- [Zenrows Fetch](https://docs.zenrows.com/fetch/api-reference?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp)
+- [Zenrows Browser Sessions](https://docs.zenrows.com/browser-sessions/introduction?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp)
 - [npm package](https://www.npmjs.com/package/@zenrows/mcp)
-- [Get your API key](https://app.zenrows.com/register)
+- [Get your API key](https://app.zenrows.com/register?utm_source=github&utm_medium=readme&utm_campaign=zenrows-mcp)
 
 ---
 

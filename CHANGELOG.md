@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.20.0](https://github.com/ZenRows/zenrows-mcp/compare/v2.19.1...v2.20.0) (2026-12-16)
+
+
+### Features
+
+* **fetch:** let scrape return the credits billed for the call ([ad55742](https://github.com/ZenRows/zenrows-mcp/commit/ad557429da59a219a47d8cb787923760202d5f7f))
+
+## [2.19.1](https://github.com/ZenRows/zenrows-mcp/compare/v2.19.0...v2.19.1) (2026-11-23)
+
+
+### Bug Fixes
+
+* **extract:** stop reporting a domain's rejection limit as a used-up allowance ([#120](https://github.com/ZenRows/zenrows-mcp/issues/120)) ([e7635b8](https://github.com/ZenRows/zenrows-mcp/commit/e7635b8f97f995c546bc0d9a73fff3c4938dfa87))
+
 ## [2.19.0](https://github.com/ZenRows/zenrows-mcp/compare/v2.18.0...v2.19.0) (2026-11-06)
 
 
