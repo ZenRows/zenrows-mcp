@@ -174,8 +174,8 @@ export function registerCrawlTools(server: McpServer, apiKey: KeyRef, options: C
 For finding the pages behind one start page, such as a listing, a category or a blog index.
 Runs in the background: returns crawl_id at once, which the other crawl_* tools take.
 With webhook, signed events are posted to an https URL when the crawl starts and when it ends; the account needs a webhook signing key, else CRAWL_INVALID_REQUEST (webhook_signing_key_required).
-Each page the crawl opens is billed in credits, and the price per page depends on the site; max_pages caps how many pages it opens (default 100) and max_items caps how many URLs it keeps (default 100). The start page is never a result, but its fetch is billed: a crawl whose include_patterns / exclude_patterns match nothing still costs that one scrape. A crawl whose pages held nothing new to follow ends completed with no results and no error.
-CRAWL_NOT_ENABLED: Crawl is not enabled for this account, and a retry gets the same answer. CRAWL_TOO_MANY_CRAWLS: the account is at its limit of 3 active jobs by default, shared with Batch, and retry_after says how many seconds until a slot frees.`,
+Each page the crawl opens is billed in credits, 1 to 25 per page depending on the site; max_pages caps how many pages it opens (default 100) and max_items caps how many URLs it keeps (default 100). The start page is never a result, but its fetch is billed: a crawl whose include_patterns / exclude_patterns match nothing still costs that one scrape. A crawl whose pages held nothing new to follow ends completed with no results and no error.
+CRAWL_NOT_ENABLED: Crawl is not enabled for this account, and a retry gets the same answer. CRAWL_TOO_MANY_CRAWLS: the account has reached its limit of active jobs (3 by default), shared with Batch. A slot frees when a job ends; retry_after is the suggested wait in seconds before a retry.`,
       inputSchema: {
         url: z.string().url().describe("Start URL: a public http(s) page, such as a listing or category page"),
         // No lower bound here: the API rejects 0 or less as CRAWL_INVALID_REQUEST, naming the
@@ -195,7 +195,7 @@ CRAWL_NOT_ENABLED: Crawl is not enabled for this account, and a retry gets the s
           .max(100_000)
           .nullish()
           .describe(
-            "Stop once this many pages are fetched, each billed as one scrape (default 100). With output_format, every kept URL's page counts too."
+            "Stop once this many pages are fetched, each billed 1 to 25 credits depending on the site (default 100). With output_format, every kept URL's page counts too."
           ),
         include_patterns: z
           .array(z.string().min(1))

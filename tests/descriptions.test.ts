@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createServer } from "../src/server.ts";
+import { createServer, INSTRUCTIONS } from "../src/server.ts";
 
 // Directory reviewers read tool descriptions against rules on bypassing third-party access
 // controls (https://developers.openai.com/plugins/plugin-guidelines). Descriptions say what a
@@ -50,6 +50,43 @@ test("the server sends instructions at initialize, in the same wording rules", a
   } finally {
     await client.close();
   }
+});
+
+// Directory reviewers reject descriptions that give the model orders. Tools join this list as
+// their descriptions are rewritten.
+const DESCRIBES_ONLY = [
+  "scrape",
+  "extract",
+  "prepare_domain",
+  "prepared_domain_status",
+  "batch_create",
+  "batch_wait",
+  "batch_results",
+  "batch_content",
+  "crawl_create",
+  "crawl_wait",
+  "crawl_results",
+  "browser_navigate",
+  "browser_close",
+];
+// Orders only: "another batch_wait call goes on waiting" is a fact and passes.
+const DIRECTIVE =
+  /\bdo not (?:retry|call|prepare|resubmit)\b|\bpoll (?:\w+ )?(?:about )?every\b|\b(?:then|and|:) call\b|(?:^|[.:;]\s+)(?:call|pass|use|set|check)\s|\bkeep paging\b/im;
+
+test("the rewritten tools and the server instructions describe, without giving the model orders", async () => {
+  const tools = await listTools(true);
+  for (const name of DESCRIBES_ONLY) {
+    const tool = tools.find((t) => t.name === name);
+    assert.ok(tool, `${name} is not advertised`);
+    assert.doesNotMatch(tool.description ?? "", DIRECTIVE, name);
+  }
+  assert.doesNotMatch(INSTRUCTIONS, DIRECTIVE);
+});
+
+test("prepare_domain says what its two monthly limits mean", async () => {
+  const prepare = (await listTools(true)).find((t) => t.name === "prepare_domain");
+  assert.match(prepare?.description ?? "", /out_of_allowance means/);
+  assert.match(prepare?.description ?? "", /domain_rejection_limit means/);
 });
 
 // Registries score a description under 30 characters as missing.
