@@ -21,7 +21,7 @@ const ZENROWS_API_URL = "https://api.zenrows.com/v1/";
 const DEFAULT_JS_RENDER = process.env.ZENROWS_JS_RENDER === "true";
 const DEFAULT_PREMIUM_PROXY = process.env.ZENROWS_PREMIUM_PROXY === "true";
 const DEFAULT_RESPONSE_TYPE =
-  (process.env.ZENROWS_RESPONSE_TYPE as "markdown" | "plaintext" | "html" | undefined) ?? "markdown";
+  (["markdown", "plaintext", "html"] as const).find((type) => type === process.env.ZENROWS_RESPONSE_TYPE) ?? "markdown";
 
 // Sent in the initialize response; clients put it in the model's context, so it maps the
 // groups of tools as facts, without telling the model which to reach for or in what order.
@@ -188,7 +188,7 @@ export function createServer(apiKey: KeyRef, clientName?: string, options: Serve
         destructiveHint: false,
         openWorldHint: true,
       },
-      description: `Fetch one web page with Zenrows (Fetch) and return its content: markdown (default), plain text, HTML or a screenshot.
+      description: `Fetch one web page with Zenrows (Fetch) and return its content: markdown, plain text, HTML or a screenshot.
 
 For one page's full content.
 
@@ -230,9 +230,9 @@ Examples:
         response_type: z
           .enum(["markdown", "plaintext", "pdf", "html"])
           .nullish()
-          .default("markdown")
+          .default(DEFAULT_RESPONSE_TYPE)
           .describe(
-            "Output format. 'markdown' (default) preserves structure and is ideal for LLMs. " +
+            "Output format. 'markdown' preserves structure and is ideal for LLMs. " +
               "'plaintext' strips all formatting for pure text extraction. " +
               "'html' returns the raw HTML source (omits the response_type param; Zenrows default). " +
               "'pdf' asks the API for a PDF, which this server decodes as text, so the result is not a usable PDF file. " +
