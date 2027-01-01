@@ -1277,7 +1277,7 @@ browser_evaluate can.`,
         stop_on_error: z.boolean().nullish().describe("Stop executing on the first failed action (default true)"),
       },
     },
-    async ({ session_id, actions, stop_on_error = true }) => {
+    async ({ session_id, actions, stop_on_error }) => {
       const fetch = tfetch("browser_batch");
       const results: Array<{ step: number; type: string; result?: unknown; error?: string }> = [];
 
@@ -1289,7 +1289,7 @@ browser_evaluate can.`,
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           results.push({ step: i, type: action.type, error: msg });
-          if (stop_on_error) {
+          if (stop_on_error ?? true) {
             return {
               content: [
                 {
